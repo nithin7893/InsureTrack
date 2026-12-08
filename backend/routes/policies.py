@@ -301,7 +301,12 @@ def apply_policy_payload(policy, data):
 
     policy.premium_mode = data.get('premium_mode', policy.premium_mode)
 
-    if data.get('base_premium') is not None:
+    if 'is_unlimited_premium' in data:
+        policy.is_unlimited_premium = bool(data.get('is_unlimited_premium'))
+
+    if policy.is_unlimited_premium:
+        policy.base_premium = 0
+    elif data.get('base_premium') is not None:
         policy.base_premium = float(data['base_premium'])
 
     for field in RIDER_FIELDS:
@@ -554,8 +559,12 @@ def create_policy():
     if end_date <= start_date:
         return jsonify({'error': 'end_date must be after start_date'}), 400
 
+    is_unlimited_premium = bool(data.get('is_unlimited_premium', False))
+
     # Validate base_premium
     if data.get('covers') is not None:
+        base_premium = 0
+    elif is_unlimited_premium:
         base_premium = 0
     else:
         try:
@@ -660,6 +669,7 @@ def create_policy():
         end_date=end_date,
         premium_mode=data['premium_mode'][:50],
         base_premium=base_premium,
+        is_unlimited_premium=is_unlimited_premium,
         rider_premium=rider_premium,
         rider_health_sickness=rider_health_sickness,
         rider_accident_disability=rider_accident_disability,

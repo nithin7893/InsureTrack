@@ -70,6 +70,7 @@ export interface Policy {
   end_date: string;
   premium_mode: string;
   base_premium: number;
+  is_unlimited_premium?: boolean;
   rider_premium: number;
   rider_health_sickness: number;
   rider_accident_disability: number;
@@ -121,6 +122,7 @@ export interface PolicyFormData {
   end_date: string;
   premium_mode: string;
   base_premium: number;
+  is_unlimited_premium?: boolean;
   rider_premium: number;
   covers?: PolicyCover[];
   rider_health_sickness?: number;

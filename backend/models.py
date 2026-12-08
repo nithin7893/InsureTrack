@@ -208,6 +208,7 @@ class Policy(db.Model):
     end_date = db.Column(db.Date, nullable=False)
     premium_mode = db.Column(db.String(50), nullable=False)
     base_premium = db.Column(db.Numeric(12, 2), nullable=False)
+    is_unlimited_premium = db.Column(db.Boolean, default=False)
     rider_premium = db.Column(db.Numeric(12, 2), default=0)
     rider_health_sickness = db.Column(db.Numeric(12, 2), default=0)
     rider_accident_disability = db.Column(db.Numeric(12, 2), default=0)
@@ -282,6 +283,7 @@ class Policy(db.Model):
             'end_date': self.end_date.isoformat() if self.end_date else None,
             'premium_mode': self.premium_mode,
             'base_premium': float(self.base_premium),
+            'is_unlimited_premium': bool(self.is_unlimited_premium),
             'rider_premium': float(self.rider_premium),
             'rider_health_sickness': float(self.rider_health_sickness) if self.rider_health_sickness else 0,
             'rider_accident_disability': float(self.rider_accident_disability) if self.rider_accident_disability else 0,

@@ -72,6 +72,7 @@ const LIFE_RIDERS = [
     end_date: z.string().min(1, 'End date is required'),
     premium_mode: z.string().min(1, 'Premium mode is required'),
     base_premium: z.coerce.number().min(0, 'Base premium is required'),
+    is_unlimited_premium: z.boolean().optional(),
     rider_premium: z.coerce.number().min(0),
     rider_health_sickness: z.coerce.number().min(0).optional(),
     rider_accident_disability: z.coerce.number().min(0).optional(),
@@ -125,6 +126,7 @@ export function EditPolicyPage() {
   const premiumPaymentMode = watch('premium_payment_mode');
   const policyTerm = Number(watch('policy_term')) || 1;
   const basePremium = watch('base_premium') || 0;
+  const isUnlimitedPremium = !!watch('is_unlimited_premium');
   const riderPremium = watch('rider_premium') || 0;
   const startDate = watch('start_date');
   const category = watch('category');
@@ -177,6 +179,7 @@ export function EditPolicyPage() {
         setValue('end_date', policy.end_date);
         setValue('premium_mode', policy.premium_mode);
         setValue('base_premium', policy.base_premium);
+        setValue('is_unlimited_premium', !!(policy as any).is_unlimited_premium);
         setValue('rider_premium', policy.rider_premium);
         setValue('number_of_lives' as any, (policy as any).number_of_lives || undefined);
         if (policy.insurance_type === 'Life') {
@@ -335,6 +338,12 @@ export function EditPolicyPage() {
         product_category: data.insurance_type === 'General'
           ? (data.category || '')
           : (data.product_category || ''),
+      }
+
+      if (payload.is_unlimited_premium) {
+        payload.base_premium = 0;
+      } else {
+        payload.is_unlimited_premium = false;
       };
       if (data.insurance_type === 'Health') {
         payload.sum_insured = data.sum_insured || 0;
@@ -686,38 +695,102 @@ export function EditPolicyPage() {
                 </div>
               </div>
 
-              {insuranceType === 'Health' ? (
-                <div className="space-y-2">
-                  <Label>Premium (₹)</Label>
-                  <Input type="number" {...register('base_premium')} min="0" placeholder="Enter premium" />
+                            {insuranceType === 'Health' ? (
+                <div className="space-y-4">
+                  <div className="space-y-2">
+                    <Label>Premium Type</Label>
+                    <Select
+                      value={isUnlimitedPremium ? 'unlimited' : 'fixed'}
+                      onChange={(e) => {
+                        const unlimited = e.target.value === 'unlimited';
+                        setValue('is_unlimited_premium', unlimited);
+                        if (unlimited) setValue('base_premium', 0);
+                      }}
+                    >
+                      <option value="fixed">Fixed</option>
+                      <option value="unlimited">Unlimited</option>
+                    </Select>
+                  </div>
+                  {!isUnlimitedPremium && (
+                    <div className="space-y-2">
+                      <Label>Premium (₹)</Label>
+                      <Input type="number" {...register('base_premium')} min="0" placeholder="Enter premium" />
+                      {errors.base_premium && (
+                        <p className="text-sm text-destructive">{errors.base_premium.message}</p>
+                      )}
+                    </div>
+                  )}
                   <input type="hidden" {...register('rider_premium')} value={0} />
                 </div>
               ) : insuranceType === 'General' ? (
-                <div className="grid grid-cols-2 gap-4">
+                <div className="space-y-4">
                   <div className="space-y-2">
-                    <Label>Base Premium (₹)</Label>
-                    <Input type="number" {...register('base_premium')} min="0" />
-                    {errors.base_premium && (
-                      <p className="text-sm text-destructive">{errors.base_premium.message}</p>
-                    )}
+                    <Label>Premium Type</Label>
+                    <Select
+                      value={isUnlimitedPremium ? 'unlimited' : 'fixed'}
+                      onChange={(e) => {
+                        const unlimited = e.target.value === 'unlimited';
+                        setValue('is_unlimited_premium', unlimited);
+                        if (unlimited) setValue('base_premium', 0);
+                      }}
+                    >
+                      <option value="fixed">Fixed</option>
+                      <option value="unlimited">Unlimited</option>
+                    </Select>
                   </div>
-                  <div className="space-y-2">
-                    <Label>Rider Premium (₹)</Label>
-                    <Input type="number" value={riderPremium} disabled className="bg-muted" />
+                  <div className="grid grid-cols-2 gap-4">
+                    <div className="space-y-2">
+                      <Label>Base Premium (₹)</Label>
+                      {isUnlimitedPremium ? (
+                        <Input value="Unlimited" disabled className="bg-muted" />
+                      ) : (
+                        <Input type="number" {...register('base_premium')} min="0" />
+                      )}
+                      {errors.base_premium && !isUnlimitedPremium && (
+                        <p className="text-sm text-destructive">{errors.base_premium.message}</p>
+                      )}
+                    </div>
+                    <div className="space-y-2">
+                      <Label>Rider Premium (₹)</Label>
+                      <Input type="number" value={riderPremium} disabled className="bg-muted" />
+                    </div>
                   </div>
                 </div>
               ) : (
-                <div className="grid grid-cols-2 gap-4">
+                <div className="space-y-4">
                   <div className="space-y-2">
-                    <Label>Base Premium (₹)</Label>
-                    <Input type="number" {...register('base_premium')} min="0" />
+                    <Label>Premium Type</Label>
+                    <Select
+                      value={isUnlimitedPremium ? 'unlimited' : 'fixed'}
+                      onChange={(e) => {
+                        const unlimited = e.target.value === 'unlimited';
+                        setValue('is_unlimited_premium', unlimited);
+                        if (unlimited) setValue('base_premium', 0);
+                      }}
+                    >
+                      <option value="fixed">Fixed</option>
+                      <option value="unlimited">Unlimited</option>
+                    </Select>
                   </div>
-                  {insuranceType !== 'Life' && (
+                  <div className="grid grid-cols-2 gap-4">
                     <div className="space-y-2">
-                      <Label>Rider Premium (₹)</Label>
-                      <Input type="number" {...register('rider_premium')} min="0" />
+                      <Label>Base Premium (₹)</Label>
+                      {isUnlimitedPremium ? (
+                        <Input value="Unlimited" disabled className="bg-muted" />
+                      ) : (
+                        <Input type="number" {...register('base_premium')} min="0" />
+                      )}
+                      {errors.base_premium && !isUnlimitedPremium && (
+                        <p className="text-sm text-destructive">{errors.base_premium.message}</p>
+                      )}
                     </div>
-                  )}
+                    {insuranceType !== 'Life' && (
+                      <div className="space-y-2">
+                        <Label>Rider Premium (₹)</Label>
+                        <Input type="number" {...register('rider_premium')} min="0" />
+                      </div>
+                    )}
+                  </div>
                 </div>
               )}
 
@@ -978,7 +1051,7 @@ export function EditPolicyPage() {
                   )}
                   <div className="flex justify-between font-bold border-t border-border pt-2 mt-2">
                     <span>Total Premium:</span>
-                    <span>₹{totalPremium.toLocaleString()}</span>
+                    <span>{isUnlimitedPremium ? (riderPremium + customPremium > 0 ? `Unlimited + ₹${(riderPremium + customPremium).toLocaleString()}` : 'Unlimited') : `₹${totalPremium.toLocaleString()}`}</span>
                   </div>
                 </div>
               </div>
