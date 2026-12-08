@@ -122,6 +122,8 @@ def create_custom_field():
     if field_type == 'select' and not options:
         return jsonify({'error': 'select fields require at least one option'}), 400
 
+    add_to_premium = bool(data.get('add_to_premium', False)) and field_type == 'number'
+
     field = CustomField(
         label=label[:255],
         insurance_type=insurance_type,
@@ -129,6 +131,7 @@ def create_custom_field():
         field_type=field_type,
         options=options,
         is_required=bool(data.get('is_required', False)),
+        add_to_premium=add_to_premium,
         is_active=True,
     )
     db.session.add(field)
@@ -170,6 +173,8 @@ def update_custom_field(id):
             if not options:
                 return jsonify({'error': 'select fields require at least one option'}), 400
             field.options = options
+        if field_type != 'number':
+            field.add_to_premium = False
 
     if 'insurance_type' in data:
         insurance_type = data.get('insurance_type') or None
@@ -187,6 +192,8 @@ def update_custom_field(id):
 
     if 'is_required' in data:
         field.is_required = bool(data['is_required'])
+    if 'add_to_premium' in data:
+        field.add_to_premium = bool(data['add_to_premium']) and field.field_type == 'number'
     if 'is_active' in data:
         field.is_active = bool(data['is_active'])
 

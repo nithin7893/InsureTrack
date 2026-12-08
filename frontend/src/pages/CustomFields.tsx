@@ -17,6 +17,7 @@ const EMPTY_FORM = {
   field_type: 'text' as CustomField['field_type'],
   options: '',
   is_required: false,
+  add_to_premium: false,
 };
 
 export function CustomFields() {
@@ -50,6 +51,7 @@ export function CustomFields() {
         product_category: formData.product_category || null,
         field_type: formData.field_type,
         is_required: formData.is_required,
+        add_to_premium: formData.field_type === 'number' ? formData.add_to_premium : false,
         options: formData.field_type === 'select' ? formData.options.split(',').map(o => o.trim()).filter(Boolean) : undefined,
       };
       if (editingField) {
@@ -79,6 +81,7 @@ export function CustomFields() {
       field_type: field.field_type,
       options: (field.options || []).join(', '),
       is_required: field.is_required,
+      add_to_premium: !!field.add_to_premium,
     });
     setIsModalOpen(true);
   };
@@ -126,6 +129,7 @@ export function CustomFields() {
               <th className="pb-2 pr-4">Type</th>
               <th className="pb-2 pr-4">Options</th>
               <th className="pb-2 pr-4">Required</th>
+              <th className="pb-2 pr-4">Adds to Premium</th>
               <th className="pb-2 pr-4">Status</th>
               <th className="pb-2"></th>
             </tr>
@@ -139,6 +143,7 @@ export function CustomFields() {
                 <td className="py-3 pr-4">{fieldTypeLabel(field.field_type)}</td>
                 <td className="py-3 pr-4">{field.options?.join(', ') || '-'}</td>
                 <td className="py-3 pr-4">{field.is_required ? 'Yes' : 'No'}</td>
+                <td className="py-3 pr-4">{field.add_to_premium ? 'Yes' : 'No'}</td>
                 <td className="py-3 pr-4">{field.is_active ? 'Active' : 'Inactive'}</td>
                 <td className="py-3">
                   <div className="flex gap-2">
@@ -156,7 +161,7 @@ export function CustomFields() {
             ))}
             {fields.length === 0 && (
               <tr>
-                <td colSpan={8} className="py-8 text-center text-muted-foreground">
+                <td colSpan={9} className="py-8 text-center text-muted-foreground">
                   <FormInput className="mx-auto mb-2 h-8 w-8" />
                   No custom fields yet. Add one to show extra inputs on the policy screens.
                 </td>
@@ -225,7 +230,14 @@ export function CustomFields() {
                 <Select
                   id="field_type"
                   value={formData.field_type}
-                  onChange={e => setFormData({ ...formData, field_type: e.target.value as CustomField['field_type'] })}
+                  onChange={e => {
+                    const nextType = e.target.value as CustomField['field_type'];
+                    setFormData({
+                      ...formData,
+                      field_type: nextType,
+                      add_to_premium: nextType === 'number' ? formData.add_to_premium : false,
+                    });
+                  }}
                 >
                   <option value="text">Text</option>
                   <option value="number">Number</option>
@@ -254,6 +266,17 @@ export function CustomFields() {
                 />
                 Required on policy forms
               </label>
+              {formData.field_type === 'number' && (
+                <label className="flex items-center gap-2 text-sm">
+                  <input
+                    type="checkbox"
+                    checked={formData.add_to_premium}
+                    onChange={e => setFormData({ ...formData, add_to_premium: e.target.checked })}
+                    className="h-4 w-4 rounded border-gray-300"
+                  />
+                  Add this field&apos;s amount to the premium
+                </label>
+              )}
               <div className="flex gap-2 pt-4">
                 <Button type="button" variant="outline" onClick={() => setIsModalOpen(false)} className="flex-1">
                   Cancel

@@ -221,3 +221,38 @@ def test_select_field_rejects_invalid_option(client, users):
     agent_headers = auth_header(client, 'agent@test.com', 'Agent@123')
     resp = create_policy_with_custom_values(client, agent_headers, {str(field['id']): 'Other'})
     assert resp.status_code == 400
+def test_create_number_field_with_add_to_premium(client, users):
+    headers = auth_header(client, 'admin@test.com', 'Admin@123')
+    resp = create_field(client, headers, label='Stamp Duty', field_type='number', add_to_premium=True)
+    assert resp.status_code == 201, resp.get_json()
+    body = resp.get_json()
+    assert body['add_to_premium'] is True
+    assert body['field_type'] == 'number'
+
+
+def test_add_to_premium_ignored_for_non_number_field(client, users):
+    headers = auth_header(client, 'admin@test.com', 'Admin@123')
+    resp = create_field(client, headers, label='Note', field_type='text', add_to_premium=True)
+    assert resp.status_code == 201, resp.get_json()
+    body = resp.get_json()
+    assert body['add_to_premium'] is False
+
+
+def test_policy_total_includes_add_to_premium_custom_field(client, users):
+    admin_headers = auth_header(client, 'admin@test.com', 'Admin@123')
+    field = create_field(
+        client, admin_headers,
+        label='Stamp Duty', field_type='number', add_to_premium=True,
+    ).get_json()
+
+    agent_headers = auth_header(client, 'agent@test.com', 'Agent@123')
+    resp = create_policy_with_custom_values(
+        client, agent_headers,
+        {str(field['id']): '500'},
+        policy_number='CUSTOM/2026/PREM1',
+    )
+    assert resp.status_code == 201, resp.get_json()
+    body = resp.get_json()
+    # base_premium is 10000 in helper, no riders => total should include 500
+    assert float(body['total_premium']) == 10500.0
+    assert body['custom_values'] == {str(field['id']): '500.0'}

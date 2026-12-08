@@ -461,6 +461,7 @@ class CustomField(db.Model):
     field_type = db.Column(db.String(20), nullable=False, default='text')
     options = db.Column(db.JSON)
     is_required = db.Column(db.Boolean, default=False)
+    add_to_premium = db.Column(db.Boolean, default=False)
     is_active = db.Column(db.Boolean, default=True)
     created_at = db.Column(db.DateTime, default=db.func.current_timestamp())
 
@@ -475,6 +476,7 @@ class CustomField(db.Model):
             'field_type': self.field_type,
             'options': self.options or [],
             'is_required': bool(self.is_required),
+            'add_to_premium': bool(self.add_to_premium),
             'is_active': bool(self.is_active),
             'created_at': self.created_at.isoformat() if self.created_at else None,
         }

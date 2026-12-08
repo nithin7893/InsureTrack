@@ -44,6 +44,7 @@ export interface CustomField {
   field_type: 'text' | 'number' | 'date' | 'select';
   options: string[];
   is_required: boolean;
+  add_to_premium?: boolean;
   is_active: boolean;
   created_at?: string;
 }

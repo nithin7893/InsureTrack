@@ -126,6 +126,25 @@ def custom_field_applies(field, insurance_type, product_category):
     return True
 
 
+def custom_premium_total(custom_values, insurance_type, product_category=''):
+    """Sum numeric custom field values that are configured to be added to premium."""
+    if not custom_values:
+        return 0.0
+    total = 0.0
+    fields = CustomField.query.filter_by(is_active=True, add_to_premium=True, field_type='number').all()
+    for field in fields:
+        if not custom_field_applies(field, insurance_type, product_category):
+            continue
+        raw = custom_values.get(str(field.id))
+        if raw in (None, ''):
+            continue
+        try:
+            total += float(raw)
+        except (TypeError, ValueError):
+            continue
+    return total
+
+
 def validate_custom_values(values, insurance_type, product_category=''):
     """Validate configured custom field values.
 
@@ -330,9 +349,6 @@ def apply_policy_payload(policy, data):
     rider_premium = sum(float(getattr(policy, field) or 0) for field in RIDER_FIELDS)
     policy.rider_premium = rider_premium
 
-    policy.gst = 0
-    policy.total_premium = base_premium + rider_premium
-
     if 'policy_status' in data:
         if data['policy_status'] not in VALID_STATUSES:
             raise ValueError('Invalid policy_status')
@@ -343,6 +359,13 @@ def apply_policy_payload(policy, data):
         policy.custom_values = validate_custom_values(
             data.get('custom_values'), policy.insurance_type, policy.product_category
         )
+
+    policy.gst = 0
+    policy.total_premium = base_premium + rider_premium + custom_premium_total(
+        policy.custom_values or {},
+        policy.insurance_type,
+        effective_product_category(policy.insurance_type, policy.product_category, policy.category),
+    )
 
     return policy
 
@@ -708,6 +731,11 @@ def create_policy():
             effective_product_category(
                 data['insurance_type'], data.get('product_category'), data.get('category', '')
             ),
+        )
+        policy.total_premium = float(policy.base_premium) + float(policy.rider_premium or 0) + custom_premium_total(
+            policy.custom_values,
+            policy.insurance_type,
+            effective_product_category(policy.insurance_type, policy.product_category, policy.category),
         )
     except ValueError as e:
         db.session.rollback()

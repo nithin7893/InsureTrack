@@ -332,7 +332,10 @@ export function AddPolicyPage() {
     }
   }, [riderValues, selectedGeneralRiders, insuranceType, setValue]);
 
-  const totalPremium = basePremium + riderPremium;
+  const customPremium = customFields
+    .filter((f) => f.add_to_premium && f.field_type === 'number')
+    .reduce((sum, f) => sum + (parseFloat(customFieldValues[f.id]) || 0), 0);
+  const totalPremium = basePremium + riderPremium + customPremium;
 
   const onSubmit = async (data: PolicyFormData) => {
     setIsLoading(true);
@@ -1181,6 +1184,9 @@ export function AddPolicyPage() {
                           <Label>
                             {field.label}
                             {field.is_required && <span className="text-destructive"> *</span>}
+                            {field.add_to_premium && field.field_type === 'number' && (
+                              <span className="ml-2 text-xs font-normal text-muted-foreground">(added to premium)</span>
+                            )}
                           </Label>
                           {field.field_type === 'select' ? (
                             <Select
